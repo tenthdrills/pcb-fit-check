@@ -46,7 +46,7 @@ Then open http://localhost:8000. Any static file server works. It needs a browse
 
 The copy at pcbfitcheck.com is the `site/` folder of this repository, unchanged. GitHub Pages publishes it on every push to `main` (see `.github/workflows/pages.yml`), and everything it loads comes from that one address.
 
-When a check of your own files finishes there, the page sends one word (clash, clear or unsure) to a counter, which is a form kept at Netlify. Nothing about your files is sent. As with any web request, GitHub and Netlify see your IP address and browser. The counter is `count()` in `site/app.js`, and it does nothing on any other address, so a copy you run yourself sends nothing at all. The full notice is in `site/privacy.html`.
+When a check of your own files finishes there, the page sends one word (clash, clear or unsure) to a small counter at tally.pcbfitcheck.com. That is a Cloudflare Worker whose code is in `counter/`: it adds one to that day's total for that word and stores nothing else. Nothing about your files is sent. As with any web request, GitHub and Cloudflare see your IP address and browser. The counter is `count()` in `site/app.js`, and it does nothing on any other address, so a copy you run yourself sends nothing at all. The full notice is in `site/privacy.html`.
 
 ## Licence
 

@@ -36,20 +36,20 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:v
 
 <h2>What is collected</h2>
 <ul>
-<li><b>A count of finished checks.</b> When a check of your own files finishes, the page sends one word to a form I keep at Netlify: clash, clear or unsure. Netlify stores that word with the time, your IP address and your browser type. I only use the totals, to see whether the tool is useful. The built-in example is not counted.</li>
+<li><b>A count of finished checks.</b> When a check of your own files finishes, the page sends one word to a small counter I run at Cloudflare: clash, clear or unsure. The counter adds one to that day's total for that word and keeps nothing else: no IP address, no browser type and no time of day. Cloudflare carries the request and, like any network provider, sees your IP address and browser type as it passes. <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a> says what it does with that. I only use the totals, to see whether the tool is useful. The built-in example is not counted.</li>
 <li><b>Loading the page.</b> The page is served by GitHub Pages. Like any web host, GitHub sees your IP address and browser type when the page loads. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a> says what it does with that.</li>
 <li><b>Email.</b> If you write to <a href="mailto:hello@pcbfitcheck.com">hello@pcbfitcheck.com</a>, Cloudflare passes your message on to a Gmail inbox, where it is kept so I can answer you.</li>
 </ul>
-<p>There are no cookies, no adverts and no tracking scripts, and nothing is saved in your browser. Netlify, GitHub, Cloudflare and Google may store data outside the UK, with the safeguards UK data protection law requires.</p>
+<p>There are no cookies, no adverts and no tracking scripts, and nothing is saved in your browser. GitHub, Cloudflare and Google may store data outside the UK, with the safeguards UK data protection law requires.</p>
 
 <h2>How long it is kept</h2>
-<p>The tally words stay while the tool is running. I delete emails once the matter is closed, or sooner if you ask.</p>
+<p>The daily totals stay while the tool is running. I delete emails once the matter is closed, or sooner if you ask.</p>
 
 <h2>Your rights</h2>
 <p>Under UK data protection law you can ask for a copy of anything I hold about you, ask me to correct it, or ask me to delete it. Email <a href="mailto:hello@pcbfitcheck.com">hello@pcbfitcheck.com</a>. If you are unhappy with how I have handled your data you can complain to the Information Commissioner's Office at <a href="https://ico.org.uk/make-a-complaint/">ico.org.uk</a>, though I would appreciate the chance to sort it out first.</p>
 
 <h2>Check it yourself</h2>
-<p>The page is open source, and what you are served is the <code>site</code> folder of <a href="https://github.com/tenthdrills/pcb-fit-check">the code page</a>, unchanged. The counter is the <code>count()</code> function in <code>app.js</code>.</p>
+<p>The page is open source, and what you are served is the <code>site</code> folder of <a href="https://github.com/tenthdrills/pcb-fit-check">the code page</a>, unchanged. The counter is the <code>count()</code> function in <code>app.js</code>, and the code that receives the word is in the <code>counter</code> folder.</p>
 
 <footer>PCB Fit Check · <a href="https://github.com/tenthdrills/pcb-fit-check">open source</a> · <a href="mailto:hello@pcbfitcheck.com">hello@pcbfitcheck.com</a></footer>
 </main>

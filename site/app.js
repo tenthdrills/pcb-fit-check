@@ -447,13 +447,13 @@ $('copy').onclick = async () => {
 // ---------- counting ----------
 
 // On pcbfitcheck.com only: adds one to a tally each time somebody's own files get checked. Sends the outcome and nothing about the files.
-const TALLY = 'https://tenthdrills.netlify.app/';
+const TALLY = 'https://tally.pcbfitcheck.com/';
 let counted = '';
 function count(outcome) {
   const pair = turnOf.board + '/' + turnOf.case;
   if (!/^(www\.)?pcbfitcheck\.com$/.test(location.hostname) || counted === pair) return;
   counted = pair;
-  fetch(TALLY, { method: 'POST', mode: 'no-cors', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ 'form-name': 'fit-check', outcome }).toString() }).catch(() => {});
+  fetch(TALLY, { method: 'POST', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ outcome }).toString() }).catch(() => {});
 }
 
 // ---------- files ----------
