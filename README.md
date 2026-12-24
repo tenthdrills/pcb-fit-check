@@ -4,7 +4,7 @@ Check that a circuit board fits its case before you order either.
 
 Add the board as a STEP file and the case as STEP or STL. The page lines the board up in the case, checks every part against the case as solid shapes (not bounding boxes), marks each clash in red and says how many millimetres are missing.
 
-**Use it:** https://tenthdrills.netlify.app/fit/
+**Use it:** https://pcbfitcheck.com/
 
 Everything runs in your browser. Your files are read on your own computer and are never uploaded.
 
@@ -44,7 +44,9 @@ Then open http://localhost:8000. Any static file server works. It needs a browse
 
 ## Privacy of the hosted copy
 
-The copy at the address above differs from this code in two ways that matter for privacy. It downloads the STEP reader from the jsDelivr network the first time you add a STEP file, and when a check of your own files finishes it sends one word (clash, clear or unsure) to a counter. Nothing about your files is sent; as with any web request, the two hosts see your IP address and browser. The counter is in this code: see `count()` in `site/app.js`, which does nothing on any other address. The reader address is the one line of `site/step-worker.js` that the hosted copy changes, from `vendor/` to `https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/`. A reader from another host is used only if it matches the fingerprints in that file, so a changed copy is refused. The hosted page also has a longer title, link-preview tags and a footer.
+The copy at pcbfitcheck.com is the `site/` folder of this repository, unchanged. GitHub Pages publishes it on every push to `main` (see `.github/workflows/pages.yml`), and everything it loads comes from that one address.
+
+When a check of your own files finishes there, the page sends one word (clash, clear or unsure) to a counter, which is a form kept at Netlify. Nothing about your files is sent. As with any web request, GitHub and Netlify see your IP address and browser. The counter is `count()` in `site/app.js`, and it does nothing on any other address, so a copy you run yourself sends nothing at all. The full notice is in `site/privacy.html`.
 
 ## Licence
 
@@ -52,4 +54,4 @@ The code in this repository is under the MIT licence, see [LICENSE](LICENSE). Th
 
 Much of the code was written with an AI coding assistant (Claude) and checked as described above.
 
-Something wrong, or a file that won't load? Open an issue or email tenthdrills@gmail.com.
+Something wrong, or a file that won't load? Open an issue or email hello@pcbfitcheck.com.

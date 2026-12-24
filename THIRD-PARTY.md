@@ -14,6 +14,6 @@ The files in `site/vendor/` come from other projects and keep their own licences
 
 `occt-import-js.js` and `occt-import-js.wasm` are the unmodified files from the `dist` folder of the npm package `occt-import-js@0.0.23`. The page loads them as separate files at run time (`site/step-worker.js`), so you can swap in your own build of the library: replace the two files with ones that offer the same `ReadStepFile` call. The source code for that build is in the occt-import-js repository at version 0.0.23, which also says how it builds Open CASCADE.
 
-The hosted copy at https://tenthdrills.netlify.app/fit/ does not carry these two files. It loads the same two files from https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/ and links both licence texts on the page.
+The hosted copy at https://pcbfitcheck.com/ serves these same two files and links both licence texts on the page.
 
 Manifold's package has no NOTICE file, so there is none to pass on.

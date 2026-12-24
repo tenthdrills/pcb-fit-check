@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy notice: PCB Fit Check</title>
+<meta name="description" content="What PCB Fit Check does and does not learn about you. Your files never leave your browser.">
+<link rel="canonical" href="https://pcbfitcheck.com/privacy.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2.5' y='2.5' width='19' height='19' rx='4' fill='%23fff' stroke='%231857c4' stroke-width='2'/%3E%3Crect x='7' y='9' width='10' height='6' rx='1' fill='%231857c4'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Inter;src:url(vendor/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--bg:#fff;--line:#dde1e7;--ink:#14171c;--soft:#57606d;--accent:#1857c4}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#17191d;--line:#2b3038;--ink:#eceef1;--soft:#a0a9b6;--accent:#7fb0ff}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:40rem;margin:0 auto;padding:24px 20px 64px}
+a{color:var(--accent)}
+.back{display:inline-block;margin-bottom:24px}
+h1{margin:0 0 4px;font-size:26px;font-weight:650;letter-spacing:-.01em}
+h2{margin:32px 0 4px;font-size:17px;font-weight:650}
+p,li{margin:8px 0}
+ul{padding-left:20px}
+.soft{color:var(--soft)}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="./">Back to PCB Fit Check</a>
+<h1>Privacy notice</h1>
+<p class="soft">Last updated 24 December 2026</p>
+
+<p>PCB Fit Check is a free tool made by TenTh. This page says what it learns about you, which is very little.</p>
+
+<h2>Your files</h2>
+<p>Your board and case files are read and checked inside your own browser. They are never uploaded, and I never see them. That covers what is in the files, their names, the part names and every measurement.</p>
+
+<h2>What is collected</h2>
+<ul>
+<li><b>A count of finished checks.</b> When a check of your own files finishes, the page sends one word to a form I keep at Netlify: clash, clear or unsure. Netlify stores that word with the time, your IP address and your browser type. I only use the totals, to see whether the tool is useful. The built-in example is not counted.</li>
+<li><b>Loading the page.</b> The page is served by GitHub Pages. Like any web host, GitHub sees your IP address and browser type when the page loads. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a> says what it does with that.</li>
+<li><b>Email.</b> If you write to <a href="mailto:hello@pcbfitcheck.com">hello@pcbfitcheck.com</a>, Cloudflare passes your message on to a Gmail inbox, where it is kept so I can answer you.</li>
+</ul>
+<p>There are no cookies, no adverts and no tracking scripts, and nothing is saved in your browser. Netlify, GitHub, Cloudflare and Google may store data outside the UK, with the safeguards UK data protection law requires.</p>
+
+<h2>How long it is kept</h2>
+<p>The tally words stay while the tool is running. I delete emails once the matter is closed, or sooner if you ask.</p>
+
+<h2>Your rights</h2>
+<p>Under UK data protection law you can ask for a copy of anything I hold about you, ask me to correct it, or ask me to delete it. Email <a href="mailto:hello@pcbfitcheck.com">hello@pcbfitcheck.com</a>. If you are unhappy with how I have handled your data you can complain to the Information Commissioner's Office at <a href="https://ico.org.uk/make-a-complaint/">ico.org.uk</a>, though I would appreciate the chance to sort it out first.</p>
+
+<h2>Check it yourself</h2>
+<p>The page is open source, and what you are served is the <code>site</code> folder of <a href="https://github.com/tenthdrills/pcb-fit-check">the code page</a>, unchanged. The counter is the <code>count()</code> function in <code>app.js</code>.</p>
+
+<footer>PCB Fit Check, made by <a href="https://tenthdrills.netlify.app/">TenTh</a> · <a href="mailto:hello@pcbfitcheck.com">hello@pcbfitcheck.com</a></footer>
+</main>
+</body>
+</html>
