@@ -561,6 +561,10 @@ async function arrange() {
   try { line = await checker({ op: 'lineup' }); }
   catch { line = { matrix: centred(), confidence: 'low', how: 'The board was put in the middle of the case. Move it to where it should sit.', alternatives: [] }; }
   if (mine !== round) return;
+  // Files drawn together in one place: always offer that place, so a wrong guess can be undone in one click.
+  const filed = new THREE.Matrix4().toArray(), options = [line, ...line.alternatives];
+  if (boxOf(state.parts.board).intersectsBox(boxOf(state.parts.case)) && !options.some(o => o.matrix.every((v, i) => Math.abs(v - filed[i]) < 0.01)))
+    line.alternatives.push({ matrix: filed, how: 'The board where your files put it.' });
   state.line = line; $('place').hidden = false;
   use(line, true);
   frame();

@@ -11,7 +11,7 @@ Everything runs in your browser. Your files are read on your own computer and ar
 ## What it does
 
 - Reads STEP (from KiCad, EasyEDA Pro, Altium, Fusion and others) and STL.
-- Lines the board up by itself where it can: it matches mounting holes to posts and connectors to openings. When it is not sure, it says so and asks you to confirm or move the board.
+- Lines the board up by itself where it can: it matches mounting holes to posts and connectors to openings. When it is not sure, it says so and asks you to confirm or move the board. If the two files were drawn together, one of the choices it offers is the board where the files put it.
 - Lists every clash with its depth, every gap under a limit you choose (0.2 mm by default), and every part that touches the case.
 - Lets you move the board by typed millimetres, small steps, quarter turns, dragging, or by matching a face on the board to a face on the case.
 - Says "No clashes" only when the board is inside the case, every shape could be checked and the position is not an unconfirmed guess.
@@ -21,6 +21,7 @@ Everything runs in your browser. Your files are read on your own computer and ar
 - That a part's 3D model is wrong. Check important parts against the maker's drawing.
 - That a print came out oversize, or that a part cannot be slid into place past something else.
 - Parts with no 3D model are missing from the STEP export, so they are not checked.
+- Whether two boards hit each other. It checks one board against the case at a time.
 
 Depths are good to about 0.05 mm. Curved shapes are turned into flat facets 0.02 mm fine before they are compared.
 
