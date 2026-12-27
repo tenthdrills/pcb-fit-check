@@ -83,6 +83,13 @@
       <button id="copy" type="button" hidden>Copy report</button>
     </section>
 
+    <section id="plugs" aria-labelledby="plugs-h" hidden>
+      <h2 id="plugs-h">Plugs and cables</h2>
+      <p id="plugsay"></p>
+      <div id="pluglist"></div>
+      <select id="plugadd" aria-label="Add a plug to another part"></select>
+    </section>
+
     <section id="place" aria-labelledby="place-h" hidden>
       <h2 id="place-h">Board position</h2>
       <p id="how"></p>
@@ -111,11 +118,13 @@
         <p>For the board, a STEP file with its parts on. In KiCad that is File &gt; Export &gt; STEP. EasyEDA Pro, Altium and Fusion can export one too. Gerbers are flat, so they can't be checked.</p>
         <p>For the case, STEP or STL. You can add the base and lid as separate files if they were drawn in the same place.</p>
         <p>It checks one board at a time. If your case holds several boards, check each one against the case in turn. Boards are not checked against each other.</p>
+        <p>Plugs are found by the socket's name, so keep names such as USB_C_Receptacle in your board program. You can add a plug to any other part by hand.</p>
         <p>Check that every tall part shows in the picture. Parts with no 3D model are left out of the export, and nothing here can tell they are missing.</p>
       </details>
       <details>
         <summary>How far can I trust it?</summary>
         <p>It measures the shapes in your files to about 0.05&nbsp;mm. It can't know that a socket's 3D model is wrong, that a print came out oversize, or that a part can't be slid into place past something else. Check important parts against the maker's drawing.</p>
+        <p>Plugs and cables are stand-in shapes, not models of your own cable. The USB-C, Micro-USB, USB-A and USB-B plugs are the largest the USB standard allows. The others are the size of an ordinary moulded cable, so measure yours and type its size in. Each cable is taken to run straight for a short way. Latches, and how far a cable can bend after that, are not checked.</p>
         <p>The suggested moves are straight shifts of up to 5&nbsp;mm. Check that the board still sits where you want it afterwards.</p>
       </details>
       <details>

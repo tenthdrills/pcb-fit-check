@@ -592,6 +592,51 @@ export function check(M, board, cas, matrix, opts = {}) {
   } finally { trash.forEach(m => m.delete()); cas.forEach(c => c.solids.forEach(trim)); }
 }
 
+// ---------- plugs and cables ----------
+
+const SPARE = 0.05;                            // a plug may eat this much into something before it counts, as the shapes are only that exact
+// plugs: shapes from plugs.js, in the board's own axes. For each one: what is in the way of its body and of its cable,
+// and between which distances from the front of the socket. The case, the board's other parts and the other plugs all count.
+export function checkPlugs(M, board, cas, matrix, plugs) {
+  if (!plugs?.length) return [];
+  const trash = [], keep = m => (trash.push(m), m), boxed = m => { const b = m.boundingBox(); return { min: [...b.min], max: [...b.max] }; };
+  try {
+    const rod = (w, h, r, from, to) => {       // a bar with rounded edges, standing up along Z
+      r = Math.max(0.01, Math.min(r, w / 2, h / 2));
+      const c = keep(M.Manifold.cylinder(to - from, r, r, 48)), x = Math.max(0, w / 2 - r), y = Math.max(0, h / 2 - r);
+      return keep(M.Manifold.hull([[x, y], [-x, y], [x, -y], [-x, -y]].map(([a, b]) => keep(c.translate([a, b, from])))));
+    };
+    const made = plugs.map(p => {
+      const bars = [['body', rod(p.w - 2 * SPARE, p.h - 2 * SPARE, p.r - SPARE, p.from, p.body)]];
+      if (p.cable && p.out > p.body) bars.push(['cable', rod(p.cable, p.cable, p.cable / 2, p.body, p.out)]);
+      return bars.map(([piece, m]) => { const own = keep(m.transform(p.matrix)), there = keep(own.transform(matrix)); return { piece, own, there, box: boxed(own), at: boxed(there) }; });
+    });
+    const meet = (a, b) => { const x = a.intersect(b), s = x.status(); if (s !== 'NoError') { x.delete(); throw new Error('The plug test failed (' + s + ').'); } if (x.volume() > 1e-3) return keep(x); x.delete(); return null; };
+    const caseSolids = cas.flatMap((c, i) => c.solids.map(m => ({ m, i, box: boxOf(trianglesOf(m)) })));
+    const parts = board.flatMap((c, i) => c.solids.map(m => ({ m, i, box: boxOf(trianglesOf(m)) })));
+    return plugs.map((p, k) => {
+      const hits = [], world = times(matrix, p.matrix), away = (x, m) => {      // span of an overlap along the plug, from the front of the socket
+        const { p: v } = trianglesOf(x); let from = Infinity, to = -Infinity;
+        for (let i = 0; i < v.length; i += 3) { const d = (v[i] - m[12]) * m[8] + (v[i+1] - m[13]) * m[9] + (v[i+2] - m[14]) * m[10]; from = Math.min(from, d); to = Math.max(to, d); }
+        return { from, to };
+      };
+      const add = (piece, what, i, x, m, place) => {
+        const { from, to } = away(x, m), old = hits.find(h => h.piece === piece && h.what === what && h.index === i);
+        const y = place ? keep(x.transform(place)) : x, g = y.getMesh(), mesh = { positions: takeXYZ(g), indices: g.triVerts.slice() }, box = boxed(y);
+        if (old) { old.from = Math.min(old.from, from); old.to = Math.max(old.to, to); old.meshes.push(mesh); old.box = around([old.box, box]); }
+        else hits.push({ piece, what, index: i, from, to, meshes: [mesh], box });
+      };
+      for (const bar of made[k]) {
+        for (const c of caseSolids) { if (apart(bar.at, c.box)) continue; const x = meet(c.m, bar.there); if (x) add(bar.piece, 'case', c.i, x, world); }
+        for (const c of parts) { if (c.i === p.part || apart(bar.box, c.box)) continue; const x = meet(c.m, bar.own); if (x) add(bar.piece, 'board', c.i, x, p.matrix, matrix); }
+        made.forEach((o, j) => { if (j !== k) for (const b of o) { if (apart(bar.box, b.box)) continue; const x = meet(bar.own, b.own); if (x) add(bar.piece, 'plug', j, x, p.matrix, matrix); } });
+      }
+      return { part: p.part, hits: hits.sort((a, b) => (a.piece > b.piece) - (a.piece < b.piece) || a.from - b.from) };
+    });
+  } finally { trash.forEach(m => m.delete()); }
+}
+const times = (a, b) => { const r = Array(16).fill(0); for (let c = 0; c < 4; c++) for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) r[4*c+i] += a[4*k+i] * b[4*c+k]; return r; };
+
 function takeXYZ(g) {
   const n = g.numProp, src = g.vertProperties, out = new Float32Array(src.length / n * 3);
   for (let i = 0, j = 0; i < src.length; i += n) { out[j++] = src[i]; out[j++] = src[i+1]; out[j++] = src[i+2]; }

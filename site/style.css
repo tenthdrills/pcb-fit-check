@@ -97,6 +97,20 @@ h2{margin:0 0 10px;font-size:13px;font-weight:600}
 .row:focus-visible{outline-offset:-2px}
 #copy{margin-top:12px}
 
+#pluglist{display:grid;gap:12px;margin-bottom:10px}
+#pluglist:empty{display:none}
+.plug{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center}
+.plug>label{display:flex;align-items:center;gap:8px;min-height:24px;cursor:pointer}
+.plug>label input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--accent)}
+.plug strong{font-weight:600;overflow-wrap:anywhere}
+.plug em{font-style:normal;font-weight:600;color:var(--ok)}
+.plug:not([data-state=ok]) em{color:var(--soft)}
+.plug[data-state=bad] em{color:var(--bad)}
+.plugset{grid-column:1/-1;display:flex;gap:8px;align-items:center}
+.plugset select{flex:1}
+.plugset label{flex:1;display:flex;align-items:center;gap:6px;color:var(--soft);font-size:13px}
+.plugset input{flex:1;width:0;color:var(--ink)}
+#plugadd{width:100%}
 #altbox{margin:0 0 10px;border:0}
 #alts{display:grid;gap:6px;padding:2px 0 6px}
 #alts button{justify-content:flex-start;height:auto;min-height:32px;padding:6px 10px;text-align:left;white-space:normal}

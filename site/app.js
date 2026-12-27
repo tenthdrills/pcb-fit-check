@@ -5,6 +5,7 @@ import { RoomEnvironment } from './vendor/RoomEnvironment.js';
 import { dirName } from './engine.js';
 import { partsFromStep, partsFromStl, kindOf, offBoard } from './files.js';
 import { faceAt, mate } from './faces.js';
+import { TYPES, findPlugs, plugFor, boardOf, shapeOf, likely } from './plugs.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -29,6 +30,7 @@ const state = {
   parts: { board: null, case: null }, files: { board: '', case: '' }, sample: true,
   pos: new THREE.Vector3(), quat: new THREE.Quaternion(), centre: new THREE.Vector3(),   // the board's place is its centre and turn
   start: { pos: new THREE.Vector3(), quat: new THREE.Quaternion() }, undo: [], line: null, result: null,
+  plugs: [], board: null,                        // the plugs to leave room for, and the bare board they are placed by
 };
 const both = () => state.parts.board && state.parts.case;
 
@@ -47,8 +49,8 @@ scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnviron
 scene.environmentIntensity = 0.8;
 const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(-1, 1.5, 3); camera.add(sun);
 scene.add(camera, new THREE.HemisphereLight(0xffffff, 0x8a94a3, 0.4));
-const boardRoot = new THREE.Group(), boardIn = new THREE.Group(), caseRoot = new THREE.Group(), marks = new THREE.Group();
-boardRoot.add(boardIn); scene.add(boardRoot, caseRoot, marks);
+const boardRoot = new THREE.Group(), boardIn = new THREE.Group(), plugIn = new THREE.Group(), caseRoot = new THREE.Group(), marks = new THREE.Group();
+boardRoot.add(boardIn, plugIn); scene.add(boardRoot, caseRoot, marks);
 const orbit = new OrbitControls(camera, renderer.domElement);
 const gizmo = new TransformControls(camera, renderer.domElement);
 gizmo.setSize(0.8); gizmo.enabled = false;
@@ -57,6 +59,7 @@ const cutPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 1e6);
 const caseFill = new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide, clippingPlanes: [cutPlane] });
 const caseLine = new THREE.LineBasicMaterial({ transparent: true, clippingPlanes: [cutPlane] });
 const boardLine = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.4 });
+const plugFill = new THREE.MeshStandardMaterial({ roughness: 0.6, transparent: true, opacity: 0.45, depthWrite: false });
 const clashFill = new THREE.MeshBasicMaterial({ depthTest: false, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
 
 let queued = false;
@@ -109,8 +112,9 @@ function show(side) {
     group.add(o);
   }));
   if (side === 'board') {
+    startPlugs();
     boxOf(state.parts.board).getCenter(state.centre);
-    boardIn.position.copy(state.centre).negate();
+    boardIn.position.copy(state.centre).negate(); plugIn.position.copy(boardIn.position);
   }
 }
 function boxOf(parts) {
@@ -118,7 +122,7 @@ function boxOf(parts) {
   for (const p of parts || []) for (const m of p.meshes) for (let i = 0; i < m.positions.length; i += 3) b.expandByPoint(v.fromArray(m.positions, i));
   return b;
 }
-function frame(box = new THREE.Box3().setFromObject(caseRoot).union(new THREE.Box3().setFromObject(boardRoot)), pad = 1.12) {
+function frame(box = new THREE.Box3().setFromObject(caseRoot).union(new THREE.Box3().setFromObject(boardIn)), pad = 1.12) {
   if (box.isEmpty()) return;
   const s = box.getBoundingSphere(new THREE.Sphere()), way = camera.position.clone().sub(orbit.target).normalize();
   const half = THREE.MathUtils.degToRad(camera.fov / 2), wide = Math.atan(Math.tan(half) * camera.aspect);
@@ -202,7 +206,7 @@ function setGhost(on) {
 $('ghost').onclick = () => setGhost($('ghost').getAttribute('aria-pressed') !== 'true');
 function applyTheme() {
   caseFill.color.set(cssVar('--case')); caseLine.color.set(cssVar('--edge'));
-  boardLine.color.set(cssVar('--part-edge')); clashFill.color.set(cssVar('--clash'));
+  boardLine.color.set(cssVar('--part-edge')); clashFill.color.set(cssVar('--clash')); plugFill.color.set(cssVar('--accent'));
   drawFloor();
 }
 new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -343,11 +347,11 @@ async function recheck() {
   do {
     again = false;
     if (!both()) break;                          // a file was swapped while a check ran: the checker still holds the old one
-    const mine = round, c = tightLimit(), at = wholeMatrix();
+    const mine = round, c = tightLimit(), at = wholeMatrix(), asked = state.plugs.filter(p => p.on);
     const slow = setTimeout(() => { if (mine === round) { setVerdict('Checking'); $('sub').textContent = $('rows').children.length ? 'The rows below are from the last position.' : ''; } }, 600);
     try {
-      const r = await checker({ op: 'check', matrix: at.toArray(), opts: { clearance: c } });
-      if (mine === round && !again && both()) { r.limit = c; report(r, at); }
+      const r = await checker({ op: 'check', matrix: at.toArray(), opts: { clearance: c, plugs: asked.map(shapeOf) } });
+      if (mine === round && !again && both()) { r.limit = c; r.asked = asked.map(p => ({ ...p })); report(r, at); }
     } catch (err) { if (mine === round) { report(null); trouble(err.message); } }
     clearTimeout(slow);
   } while (again);
@@ -367,6 +371,7 @@ function report(r, at = wholeMatrix()) {
   state.result = r;
   clear(marks); pins.forEach(p => p.node.remove()); pins = [];
   $('rows').replaceChildren(); $('copy').hidden = !r?.inside;
+  if (!r) plugStates(r);
   if (!r) { setVerdict(both() ? 'Not checked' : state.parts.case ? 'Now add the board' : state.parts.board ? 'Now add the case' : 'Add both files'); $('sub').textContent = ''; return draw(); }
   const caseName = i => state.parts.case[i]?.name || 'case', caseOnly = state.parts.case.length === 1;
   const hits = c => caseOnly ? 'the case' : c.hits.map(caseName).join(' and ');
@@ -377,19 +382,22 @@ function report(r, at = wholeMatrix()) {
   const outside = r.share < 0.5 && !settledOn();
   const loose = !r.touching.length && !r.tight.length && !settledOn();
   const sure = 'If the board sits where it should, select "This position is right". If not, move it.';
-  const found = n ? `${n} clash${n > 1 ? 'es were' : ' was'} found here, marked in red. ` : '';
+  const stuck = r.inside ? r.plugs.filter(p => p.hits.length) : [], k = stuck.length, blocked = `${k} plug${k > 1 ? 's' : ''} blocked`;
+  const found = n ? `${n} clash${n > 1 ? 'es were' : ' was'} found here, marked in red. ` : k ? `${blocked[0].toUpperCase() + blocked.slice(1)} here, marked in red. ` : '';
   const [head, kind, sub, ask] =
-    lost.length && !n ? ['Not fully checked', 'warn', 'Nothing clashes among the shapes that could be read. The ones listed below could not be checked.']
+    lost.length && !n && !k ? ['Not fully checked', 'warn', 'Nothing clashes among the shapes that could be read. The ones listed below could not be checked.']
     : !r.inside ? ['Not in the case yet', 'warn', 'Move the board into the case to check it.']
     : outside ? ['Check the position first', 'warn', `${out > 99 ? 'All' : `About ${out}%`} of the board ${out > 99 ? 'is outside' : 'sticks out past'} the case. ${found}Move the board into the case, or add the missing piece of the case. If the case is a plate or an open frame and the board sits where it should, select "This position is right".`, true]
     : guess ? ['Check the position first', 'warn', `The position is a guess. ${found}${sure}`, true]
-    : n ? [`${n} clash${n > 1 ? 'es' : ''}`, 'bad', POINT + (lost.length ? ' Some shapes could not be checked. They are listed below.' : '')]
+    : n ? [`${n} clash${n > 1 ? 'es' : ''}${k ? ', ' + blocked : ''}`, 'bad', POINT + (lost.length ? ' Some shapes could not be checked. They are listed below.' : '')]
+    : k && !loose ? [blocked, 'bad', 'The board clears the case, but there is no room to push ' + (k > 1 ? 'these plugs' : 'this plug') + ' in. ' + POINT + (lost.length ? ' Some shapes could not be checked. They are listed below.' : '')]
     : r.share < FULL ? ['Check what sticks out', 'warn', `Nothing clashes where the board meets the case, but about ${out}% of the board sticks out past it, where nothing was checked. If a lid or another piece of the case is missing, add it.`]
-    : loose ? ['Check the position first', 'warn', 'The board touches nothing in the case. ' + sure, true]
+    : loose ? ['Check the position first', 'warn', 'The board touches nothing in the case. ' + (k ? found : '') + sure, true]
     : ['No clashes', 'ok', 'Nothing clashes in this position.' + (r.touching.length ? ' Parts that touch the case are listed below. Check that each one is meant to touch.' : '')
         + (tight.length ? '' : ` No ${r.touching.length ? 'other ' : ''}gap under ${limit} mm was found.`)
         + (r.touching.length + r.tight.length ? '' : ' The board rests on nothing in these files, so check how it is held.')];
   setVerdict(head, kind);
+  plugStates(r);
   $('sub').textContent = sub;
   if (!state.sample) count(kind === 'bad' ? 'clash' : kind === 'ok' ? 'clear' : 'unsure');
 
@@ -402,6 +410,7 @@ function report(r, at = wholeMatrix()) {
       : `Hits ${hits(c)}. The overlap is ${c.size.map(v => v.toFixed(2)).join(' × ')} mm. No straight move of this part up to 5 mm clears it, so check the position.`) + rough(c),
       () => frame(box.clone().expandByScalar(4)));
   }
+  for (const p of stuck) plugRow(p, caseName, caseOnly);
   if (r.boardMove && !ask) offer(r, at, limit);   // not while the position is in question: one click on it would drop the question
   for (const t of r.tight) row('tight', t.name, mm(t.gap), `Tight gap to ${hits(t)}.` + rough(t));
   for (const t of r.touching) {                  // every part that touches the case is named, so that nobody has to guess what "rests" covers
@@ -412,18 +421,35 @@ function report(r, at = wholeMatrix()) {
   if (ask) row('fix ask', 'This position is right', '', 'Select this once you have looked at where the board sits in the picture.', () => { agreed = { line: state.line, start: state.start }; report(r, at); });
   draw();
 }
+// Says what stops a plug. Distances are counted from the front of the socket.
+function plugRow(p, caseName, caseOnly) {
+  const asked = state.result.asked, plug = asked[state.result.plugs.indexOf(p)], t = TYPES[plug.type], kind = plug.type === 'other' ? 'plug' : t.label + ' plug';
+  const body = p.hits.filter(h => h.piece === 'body'), hits = body.length ? body : p.hits, first = hits.reduce((a, b) => b.from < a.from ? b : a);
+  const box = hits.reduce((b, h) => b.union(new THREE.Box3(new THREE.Vector3(...h.box.min), new THREE.Vector3(...h.box.max))), new THREE.Box3());
+  for (const h of hits) for (const m of h.meshes) { const o = new THREE.Mesh(geometry(m), clashFill); o.renderOrder = 10; marks.add(o); }
+  const names = [...new Set(hits.map(h => h.what === 'case' ? (caseOnly ? 'the case' : caseName(h.index)) : h.what === 'plug' ? `the plug for ${asked[h.index].name}` : state.parts.board[h.index].name))].join(' and ');
+  const short = Math.max(...hits.map(h => h.to)) - t.gap, only = hits.every(h => h.what === 'case'), size = `${+plug.w.toFixed(2)} × ${+plug.h.toFixed(2)} mm`;
+  const wall = only && short < 10;                                          // a wall in front of the socket, not something beside the whole plug
+  const text = !body.length ? `Something is in the way of the cable, ${mm(first.from)} out from the socket: ${names}. Make room there, or use a cable with an angled plug.`
+    : wall ? `The ${kind} is ${size}, and it hits ${names} before it is fully in. It stops up to ${mm(short)} short. Make the opening bigger than the plug there, or move the socket ${mm(short)} closer to the outside.${t.limit && plug.w === t.w && plug.h === t.h ? ' This is the largest plug the USB standard allows, so a slimmer one may still go in.' : ''}`
+    : `The ${kind} is ${size}, and ${names} ${hits.length > 1 && names.includes(' and ') ? 'are' : 'is'} in its way${first.from < 0.05 ? ', right at the socket' : `, starting ${mm(first.from)} out from the socket`}.`;
+  const figure = !body.length ? 'Cable blocked' : wall ? mm(short) + ' short' : 'Blocked';
+  pins.push({ at: box.getCenter(new THREE.Vector3()), node: $('labels').appendChild(el('span', { textContent: figure })) });
+  row('clash', `Plug for ${plug.name}`, figure, text, () => frame(box.clone().expandByScalar(8)));
+}
 // A move of the whole board is offered only after a check at the new place has found no clash there.
 async function offer(r, at, limit) {
   const m = r.boardMove, d = new THREE.Vector3().setComponent(m.dir >> 1, (m.dir & 1 ? -1 : 1) * m.dist);
   let a;
-  try { a = await checker({ op: 'check', matrix: new THREE.Matrix4().makeTranslation(d).multiply(at).toArray(), opts: { clearance: limit } }); } catch { return; }
+  try { a = await checker({ op: 'check', matrix: new THREE.Matrix4().makeTranslation(d).multiply(at).toArray(), opts: { clearance: limit, plugs: plugShapes() } }); } catch { return; }
   if (state.result !== r || a.clashes.length || !a.inside) return;
   const tight = near(a, limit).sort((x, y) => x.gap - y.gap);
   const off = r.touching.filter(t => ![...a.touching, ...tight].some(u => u.part === t.part));
   const rub = a.touching.filter(t => !r.touching.some(u => u.part === t.part));
   const cost = (tight.length ? ` It leaves a tight gap of ${mm(tight[0].gap)} at ${tight[0].name}${tight.length > 1 ? `, and ${tight.length - 1} more` : ''}.` : '')
     + (off.length ? ` ${off[0].name} would no longer rest on the case.` : '')
-    + (rub.length ? ` ${rub[0].name}${rub.length > 1 ? ` and ${rub.length - 1} more` : ''} would then only just touch the case.` : '');
+    + (rub.length ? ` ${rub[0].name}${rub.length > 1 ? ` and ${rub.length - 1} more` : ''} would then only just touch the case.` : '')
+    + (a.plugs.filter(p => p.hits.length).length > r.plugs.filter(p => p.hits.length).length ? ' More plugs would then be blocked.' : '');
   const node = row('fix', 'Move the whole board', mm(m.dist), `A check with the whole board moved ${mm(m.dist)} ${way(m.dir)} found no clash.${cost} Select to try it.`, () => shift(d));
   [...$('rows').querySelectorAll('.clash')].pop()?.after(node);
 }
@@ -443,6 +469,73 @@ $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText(text); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = 'Copying was blocked'; }
   setTimeout(() => { $('copy').textContent = 'Copy report'; }, 1800);
 };
+
+// ---------- plugs and cables ----------
+
+const plugShapes = () => state.plugs.filter(p => p.on).map(shapeOf);
+function startPlugs() {
+  const parts = state.parts.board;
+  state.plugs = parts ? findPlugs(parts) : []; state.board = parts && boardOf(parts);
+  listPlugs(); drawPlugs();
+}
+function plugsChanged() { listPlugs(); drawPlugs(); recheck(); }
+function drawPlugs() {
+  plugIn.traverse(o => o.geometry?.dispose()); plugIn.clear();
+  const rod = (w, h, r, from, to) => {
+    r = Math.min(r, w / 2 - 1e-3, h / 2 - 1e-3); const s = new THREE.Shape(), x = w / 2, y = h / 2;
+    s.moveTo(-x + r, -y).lineTo(x - r, -y).absarc(x - r, -y + r, r, -Math.PI / 2, 0).lineTo(x, y - r).absarc(x - r, y - r, r, 0, Math.PI / 2).lineTo(-x + r, y).absarc(-x + r, y - r, r, Math.PI / 2, Math.PI).lineTo(-x, -y + r).absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5);
+    return new THREE.ExtrudeGeometry(s, { depth: to - from, bevelEnabled: false, curveSegments: 12 }).translate(0, 0, from);
+  };
+  for (const s of plugShapes()) {
+    const at = new THREE.Matrix4().fromArray(s.matrix), bars = [rod(s.w, s.h, s.r, s.from, s.body)];
+    if (s.cable && s.out > s.body) bars.push(rod(s.cable, s.cable, s.cable / 2, s.body, s.out));
+    for (const g of bars) { const o = new THREE.Mesh(g.applyMatrix4(at), plugFill); o.renderOrder = 4; plugIn.add(o); }
+  }
+  draw();
+}
+function listPlugs() {
+  const parts = state.parts.board, list = state.plugs;
+  $('plugs').hidden = !parts || parts.length < 2;
+  if ($('plugs').hidden) return;
+  $('plugsay').textContent = list.length ? 'A tick leaves room for the plug and the start of its cable, shown in blue. Sizes are in mm. Set your own plug\'s size if it differs.'
+    : 'No USB, HDMI, network, power or audio socket was recognised by its name. Pick a part below to leave room for its plug.';
+  $('pluglist').replaceChildren(...list.map(p => {
+    const tick = el('input', { type: 'checkbox', checked: p.on, onchange: () => { p.on = tick.checked; plugsChanged(); } });
+    const node = el('div', { className: 'plug' }, el('label', {}, tick, el('strong', { textContent: p.name })), el('em'));
+    if (!p.on) return node;
+    const type = el('select', { onchange: () => { Object.assign(p, plugFor(parts[p.part], state.board, type.value, p.dir)); plugsChanged(); } }, ...Object.entries(TYPES).map(([k, t]) => el('option', { value: k, textContent: t.label, selected: k === p.type })));
+    type.setAttribute('aria-label', `Plug for ${p.name}`);
+    const box = (key, name, most) => {
+      const i = el('input', { type: 'number', min: 1, max: most, step: 'any', value: +p[key].toFixed(2), inputMode: 'decimal' });
+      i.setAttribute('aria-label', `${name} for ${p.name}, in mm`); commaIsPoint(i);
+      i.onchange = () => { const v = i.valueAsNumber; if (Number.isFinite(v)) p[key] = Math.min(most, Math.max(1, v)); plugsChanged(); };
+      return el('label', {}, name.split(' ').pop(), i);
+    };
+    const turn = el('button', { type: 'button', textContent: 'Turn', title: 'Point the plug another way', onclick: () => {
+      Object.assign(p, { ...plugFor(parts[p.part], state.board, p.type, (p.dir + 1) % 6), w: p.w, h: p.h, out: p.out }); plugsChanged();
+    } });
+    turn.setAttribute('aria-label', `Point the plug for ${p.name} another way`);
+    node.append(el('div', { className: 'plugset' }, type, turn), el('div', { className: 'plugset' }, box('w', 'Plug wide', 100), box('h', 'Plug high', 100), box('out', 'Reach out', 200)));
+    return node;
+  }));
+  const rest = parts.map((p, i) => ({ p, i })).filter(({ i }) => i !== state.board.part && !list.some(q => q.part === i)).sort((a, b) => likely(b.p) - likely(a.p) || a.i - b.i);
+  $('plugadd').hidden = !rest.length;
+  $('plugadd').replaceChildren(el('option', { value: '', textContent: 'Add a plug to another part' }), ...rest.map(({ p, i }) => el('option', { value: i, textContent: p.name })));
+  plugStates(state.result);
+}
+$('plugadd').onchange = () => {
+  const i = +$('plugadd').value, part = state.parts.board[i];
+  if ($('plugadd').value === '') return;
+  state.plugs.push({ part: i, name: part.name, on: true, ...plugFor(part, state.board, 'other') });
+  plugsChanged();
+};
+function plugStates(r) {
+  [...$('pluglist').children].forEach((n, i) => {
+    const got = state.plugs[i]?.on && r?.inside && r.plugs.find(p => p.part === state.plugs[i].part);
+    n.querySelector('em').textContent = got ? (got.hits.length ? 'Blocked' : 'Has room') : state.plugs[i]?.on ? '' : 'Not checked';
+    n.dataset.state = got ? (got.hits.length ? 'bad' : $('result').dataset.state === 'warn' ? '' : 'ok') : '';   // not green while the board's position is in question
+  });
+}
 
 // ---------- counting ----------
 

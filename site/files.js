@@ -119,7 +119,8 @@ export function partsFromStep(result, fallback, bytes) {
     let name = title(g) || (groups.length === 1 ? fallback : `Part ${i + 1}`);
     const k = (seen.get(name) || 0) + 1; seen.set(name, k);
     if (k > 1) name += ` (${k})`;
-    return { name, meshes: collect(g).map(id => all[id]) };
+    const kind = [...new Set([...names(g), ...collect(g).map(id => all[id].name)].filter(Boolean))].join(' ').slice(0, 400);   // every name it goes by: "J1" alone does not say it is a USB socket
+    return { name, kind, meshes: collect(g).map(id => all[id]) };
   });
 }
 
