@@ -5,6 +5,7 @@ import { RoomEnvironment } from './vendor/RoomEnvironment.js';
 import { dirName } from './engine.js';
 import { partsFromStep, partsFromStl, kindOf, offBoard } from './files.js';
 import { faceAt, mate } from './faces.js';
+import { boxPlan, boxParts, placeInBox } from './box.js';
 import { TYPES, findPlugs, plugFor, boardOf, shapeOf, likely } from './plugs.js';
 
 const $ = id => document.getElementById(id);
@@ -30,6 +31,7 @@ const state = {
   parts: { board: null, case: null }, files: { board: '', case: '' }, sample: true,
   pos: new THREE.Vector3(), quat: new THREE.Quaternion(), centre: new THREE.Vector3(),   // the board's place is its centre and turn
   start: { pos: new THREE.Vector3(), quat: new THREE.Quaternion() }, undo: [], line: null, result: null,
+  box: null,                                     // the inside size of a plain box, when that stands in for a case file
   plugs: [], board: null,                        // the plugs to leave room for, and the bare board they are placed by
 };
 const both = () => state.parts.board && state.parts.case;
@@ -543,7 +545,7 @@ function plugStates(r) {
 const TALLY = 'https://tally.pcbfitcheck.com/';
 let counted = '';
 function count(outcome) {
-  const pair = turnOf.board + '/' + turnOf.case;
+  const pair = turnOf.board + '/' + (state.box ? 'box' : turnOf.case);   // trying several box sizes counts once
   if (!/^(www\.)?pcbfitcheck\.com$/.test(location.hostname) || counted === pair) return;
   counted = pair;
   fetch(TALLY, { method: 'POST', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ outcome }).toString() }).catch(() => {});
@@ -598,6 +600,7 @@ function notes() {
   return said.filter(Boolean).join(' ');
 }
 const turnOf = { board: 0, case: 0 };
+function leaveExample() { state.sample = false; document.querySelector('aside').classList.remove('sample'); }
 async function load(side, files, scale) {
   files = [...files];
   if (!files.length) return;
@@ -606,9 +609,15 @@ async function load(side, files, scale) {
   stopReader(side);
   trouble(''); $('note').textContent = ''; setMatch(false); setDrag(false);
   if (state.sample) {                              // the example makes way for real files
-    state.sample = false; state.parts = { board: null, case: null }; state.files = { board: '', case: '' };
+    leaveExample(); state.parts = { board: null, case: null }; state.files = { board: '', case: '' };
     show('board'); show('case'); label('board'); label('case');
   }
+  if (state.box) {                                 // the box was made to suit the board that was there
+    if (side === 'board') { ++turnOf.case; state.parts.case = null; state.files.case = ''; show('case'); label('case'); }
+    else { state.plugs.forEach(p => { p.on = true; }); plugsChanged(); }
+    state.box = null;
+  }
+  if (side === 'case') $('boxed').open = false;
   round++; state.parts[side] = null; show(side); report(null); drawFloor(); $('place').hidden = true;
   setVerdict(`Reading the ${side}`);
   label(side, 'Reading');
@@ -632,6 +641,7 @@ async function load(side, files, scale) {
     if (mine !== turnOf[side]) return;
     show(side);
     $('note').textContent = notes();
+    if (side === 'board') { fillBox(); $('export').open = false; }
     await arrange();
   } catch (err) {
     if (mine !== turnOf[side]) return;
@@ -641,22 +651,65 @@ async function load(side, files, scale) {
   }
 }
 
+// ---------- a plain box in place of a case file ----------
+
+const BOX = { l: 'boxl', w: 'boxw', h: 'boxh', u: 'boxu' };
+let boxTyped = false;                            // sizes the visitor typed are kept when another board is added
+function fillBox() {
+  if (boxTyped) return;
+  const s = boxPlan(state.parts.board).least;
+  for (const k in BOX) $(BOX[k]).value = s[k];
+  $('boxsay').textContent = 'Type the inside size of your box, in mm. The numbers here are the smallest box that clears your board and its parts by 1 mm, with the board in the middle.';
+}
+for (const id of Object.values(BOX)) {
+  commaIsPoint($(id));
+  $(id).oninput = () => { boxTyped = true; };
+  $(id).onkeydown = e => { if (e.key === 'Enter') useBox(); };
+}
+async function useBox() {
+  if (state.sample || !state.parts.board) return trouble(turnOf.board && !state.sample && /^Reading/.test($('boardname').textContent) ? 'The board is still being read. Try again when it is done.' : 'Add your board first, then check it in the box.');
+  const size = {};
+  for (const k in BOX) {
+    const i = $(BOX[k]), v = i.valueAsNumber;
+    if (!(v >= +i.min && v <= +i.max)) { i.focus(); return trouble(`Type a size from ${i.min} to ${i.max} mm in each box.`); }
+    size[k] = v;
+  }
+  if (size.u >= size.h) return trouble('The space under the board has to be less than the height of the box.');
+  const mine = ++turnOf.case;
+  stopReader('case'); trouble(''); setMatch(false); setDrag(false); round++;
+  if (!state.box) state.plugs.forEach(p => { p.on = false; });   // a plain box has no openings, so every plug would read as blocked
+  state.box = size; state.parts.case = boxParts(size);
+  state.files.case = `plain box, ${size.l} × ${size.w} × ${size.h} mm inside, ${size.u} mm under the board`;
+  label('case', state.files.case); $('note').textContent = notes();
+  try {
+    await checker({ op: 'load', side: 'case', parts: state.parts.case });
+    if (mine !== turnOf.case) return;
+    show('case'); listPlugs(); drawPlugs();
+    await arrange();
+    if (matchMedia('(max-width:760px)').matches) toView();
+  } catch (err) { if (mine === turnOf.case) trouble(err.message); }
+}
+$('boxgo').onclick = useBox;
+
 async function arrange() {
   setCutReset(); drawFloor();
   if (!both()) {
     takeMatrix(new THREE.Matrix4().toArray()); moved(false); frame();
-    setVerdict(state.parts.board ? 'Now add the case' : 'Now add the board'); $('sub').textContent = '';
+    setVerdict(state.parts.board ? 'Now add the case' : 'Now add the board');
+    $('sub').textContent = state.parts.board ? 'No case file yet? Type in the inside size of a box instead.' : '';
+    if (state.parts.board) $('boxed').open = true;
     return;
   }
   const mine = ++round;
   setVerdict('Lining them up'); $('sub').textContent = '';
   let line;
-  try { line = await checker({ op: 'lineup' }); }
+  if (state.box) line = { matrix: placeInBox(state.parts.board, state.box), confidence: 'high', how: 'The board is in the middle of the box, with the space you typed under it. Where a socket meets a wall, the box needs an opening there.', alternatives: [] };
+  else try { line = await checker({ op: 'lineup' }); }
   catch { line = { matrix: centred(), confidence: 'low', how: 'The board was put in the middle of the case. Move it to where it should sit.', alternatives: [] }; }
   if (mine !== round) return;
   // Files drawn together in one place: always offer that place, so a wrong guess can be undone in one click.
   const filed = new THREE.Matrix4().toArray(), options = [line, ...line.alternatives];
-  if (boxOf(state.parts.board).intersectsBox(boxOf(state.parts.case)) && !options.some(o => o.matrix.every((v, i) => Math.abs(v - filed[i]) < 0.01)))
+  if (!state.box && boxOf(state.parts.board).intersectsBox(boxOf(state.parts.case)) && !options.some(o => o.matrix.every((v, i) => Math.abs(v - filed[i]) < 0.01)))
     line.alternatives.push({ matrix: filed, how: 'The board where your files put it.' });
   state.line = line; $('place').hidden = false;
   use(line, true);
@@ -668,6 +721,7 @@ function centred() {
 function use(option, fresh) {
   if (fresh) state.undo = []; else remember();
   takeMatrix(option.matrix); state.start = spot();
+  if (state.box) agreed = { line: state.line, start: state.start };   // the visitor said where the board sits, so there is nothing to confirm
   ways(option);
   if (fresh) $('altbox').open = state.line.confidence !== 'high';
   moved();
@@ -696,6 +750,11 @@ document.querySelectorAll('[data-side]').forEach(z => {
   z.addEventListener('dragleave', () => z.classList.remove('over'));
   z.addEventListener('drop', e => { e.preventDefault(); z.classList.remove('over'); load(z.dataset.side, e.dataTransfer.files); });
 });
+$('own').onclick = () => { $('files').scrollIntoView({ block: 'nearest' }); $('boardfile').click(); };
+if (navigator.share && matchMedia('(pointer: coarse)').matches) {   // board files are rarely on a phone
+  $('share').hidden = false;
+  $('share').onclick = () => navigator.share({ title: 'PCB Fit Check', url: 'https://pcbfitcheck.com/' }).catch(() => {});
+}
 let leaving;
 addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); clearTimeout(leaving); $('drop').hidden = false; leaving = setTimeout(() => { $('drop').hidden = true; }, 250); });
 addEventListener('drop', e => { if (hasFiles(e)) e.preventDefault(); $('drop').hidden = true; });
@@ -716,8 +775,6 @@ async function example(saved) {
       state.files[side] = raw.files[side];
       show(side);
     }
-    label('board', raw.files.board + ' (example)'); label('case', raw.files.case + ' (example)');
-    $('note').textContent = 'This is an example. Choose your own files above, or drop them anywhere on the page.';
     takeMatrix(new THREE.Matrix4().toArray()); state.start = spot();
     moved(false); drawFloor(); frame();
     const mine = turnOf.board + turnOf.case;

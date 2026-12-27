@@ -67,6 +67,21 @@ h2{margin:0 0 10px;font-size:13px;font-weight:600}
 .fn{display:block;color:var(--soft);font-size:13px;overflow-wrap:anywhere}
 .file em{padding:4px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:13px;font-style:normal;font-weight:500}
 .file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.sample [data-side=board] em,.main,.main:hover:not(:disabled){background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+#export,#boxed{border:0}
+#export summary,#boxed summary{margin:0;padding:7px 10px;font-size:13px;color:var(--accent)}
+#export[open],#boxed[open]{padding-bottom:6px}
+#export>:not(summary),#boxed>:not(summary){margin-left:10px;margin-right:10px;font-size:13px}
+#export dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin-top:2px;margin-bottom:8px}
+#export dt{font-weight:600}#export dd{margin:0;color:var(--soft)}
+#boxsize{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+#boxsize label{display:grid;gap:3px;color:var(--soft)}
+#boxsize input{width:100%;color:var(--ink)}
+#share{width:100%;margin-top:8px}
+#eg{margin:0 0 4px;font-size:13px;font-weight:600}
+aside:not(.sample) :is(#eg,#own,#intro,#share){display:none}
+#after{display:flex;flex-wrap:wrap;gap:8px}
+#after button{margin-top:12px}
 #note{margin:10px 0 0;font-size:13px}
 #note:empty{display:none}
 #problem{margin-top:10px;padding:10px 12px;border:1px solid var(--bad);border-radius:8px;background:var(--field)}
@@ -95,7 +110,6 @@ h2{margin:0 0 10px;font-size:13px;font-weight:600}
 .row.clash em{color:var(--bad)}
 .row small{grid-column:2/-1;color:var(--soft);font-size:13px}
 .row:focus-visible{outline-offset:-2px}
-#copy{margin-top:12px}
 
 #pluglist{display:grid;gap:12px;margin-bottom:10px}
 #pluglist:empty{display:none}
@@ -152,7 +166,7 @@ details[open]>summary::after{margin-bottom:-3px;transform:rotate(-135deg)}
  #hint{top:calc(var(--tool) + 24px);bottom:auto}
  aside{display:flex;flex-direction:column;border-left:0;overflow:visible}.tag{display:none}
  .private{display:block;text-wrap:balance}.private svg{display:inline-block;margin-right:6px;vertical-align:-2px}
- #result{order:-1}
+ #result{order:-1}.sample #files{order:-2}
 }
 @media(pointer:coarse){
  :root{--tool:44px}

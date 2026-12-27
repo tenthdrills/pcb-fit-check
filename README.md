@@ -11,6 +11,7 @@ Everything runs in your browser. Your files are read on your own computer and ar
 ## What it does
 
 - Reads STEP (from KiCad, EasyEDA Pro, Altium, Fusion and others) and STL.
+- Works with a board file alone: type in the inside size of a plain box and the board is checked in the middle of it. The page fills in the smallest box that clears the board and its parts by 1 mm.
 - Lines the board up by itself where it can: it matches mounting holes to posts and connectors to openings. When it is not sure, it says so and asks you to confirm or move the board. If the two files were drawn together, one of the choices it offers is the board where the files put it.
 - Lists every clash with its depth, every gap under a limit you choose (0.2 mm by default), and every part that touches the case.
 - Leaves room for the plug and the start of its cable at each USB, HDMI, network (RJ45), DC barrel and 3.5 mm audio socket it recognises by name, and says when the case, another part or the next plug is in the way. You can change the plug's size, point it another way, switch it off, or add a plug to any other part.

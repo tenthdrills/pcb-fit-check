@@ -172,13 +172,13 @@ export function partsFromStl(buffer, name, scale) {
 // What to say for files that can't be checked: which program made them and where its STEP export is.
 const STEP_OR_STL = 'Export a STEP or STL file from the program that made it, and add that.';
 const HOW = [
-  [['kicad_pcb'], 'KiCad board files have no part shapes inside. In KiCad, use File > Export > STEP and add that file.'],
+  [['kicad_pcb'], 'KiCad board files have no part shapes inside. In KiCad, open the board in the PCB Editor, use File > Export > STEP and add that file.'],
   [['kicad_pro', 'kicad_sch', 'sch', 'schdoc'], 'This is a project or schematic file, with no 3D shapes inside. Open the board in your board program, export it as STEP, and add that file.'],
   [['zip'], 'Unzip this first, then add the STEP or STL file inside. Gerber zips have no part heights, so they can\'t be checked.'],
   [['stpz', 'stepz', 'gz', '7z', 'rar'], 'This is a compressed file. Unzip it first, then add the STEP or STL file inside.'],
   [['gbr', 'gtl', 'gbl', 'gto', 'gbo', 'gts', 'gbs', 'gko', 'gm1', 'drl', 'xln'], 'Gerber files are flat, so there are no part heights to check. Export a STEP file from your board program instead.'],
   [['pcbdoc'], 'Altium board files can\'t be read here. In Altium, use File > Export > STEP 3D and add that file.'],
-  [['epro', 'eprj', 'epro2'], 'EasyEDA project files can\'t be read here. In EasyEDA, open the board, use File > Export > 3D File, choose STEP, and add that file.'],
+  [['epro', 'eprj', 'epro2'], 'EasyEDA project files can\'t be read here. In EasyEDA, open the board, use Export > 3D File, choose STEP and Assembly, and add that file.'],
   [['brd'], 'Board design files can\'t be read here. Export a STEP (3D) file from your board program and add that.'],
   [['f3d', 'f3z'], 'Fusion design files can\'t be read here. In Fusion, use File > Export, choose STEP as the type, and add that file.'],
   [['sldprt', 'sldasm'], 'SolidWorks files can\'t be read here. In SolidWorks, use File > Save As, choose STEP as the type, and add that file.'],

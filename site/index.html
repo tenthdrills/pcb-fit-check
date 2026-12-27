@@ -57,30 +57,54 @@
     </div>
   </section>
 
-  <aside aria-label="Files, result and board position">
+  <aside class="sample" aria-label="Files, result and board position">
     <section id="files" aria-labelledby="files-h">
-      <h2 id="files-h">Files</h2>
+      <h2 id="files-h">Check your own board</h2>
+      <p id="intro">What you see now is an example. Add your board to check it. Nothing is uploaded.</p>
       <label class="file" data-side="board">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h6l4 4V17a.5.5 0 0 1-.5.5h-9A.5.5 0 0 1 5 17zM11 2.5v4h4"/></svg>
         <span><b>Board</b><span class="fn" id="boardname">Choose a STEP file</span></span><em>Choose</em>
-        <input id="boardfile" type="file" accept=".step,.stp,.stl">
+        <input id="boardfile" type="file">
       </label>
+      <details id="export">
+        <summary>How do I get a STEP file?</summary>
+        <dl>
+          <dt>KiCad</dt><dd>In the PCB Editor, File &gt; Export &gt; STEP. Keep the format on STEP and "Export components" on.</dd>
+          <dt>EasyEDA Pro</dt><dd>Export &gt; 3D File. Choose STEP, then Assembly.</dd>
+          <dt>Altium</dt><dd>File &gt; Export &gt; STEP 3D.</dd>
+          <dt>Fusion</dt><dd>File &gt; Export, with STEP as the type.</dd>
+        </dl>
+        <p>Gerbers are flat, so they can't be checked.</p>
+      </details>
       <label class="file" data-side="case">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h6l4 4V17a.5.5 0 0 1-.5.5h-9A.5.5 0 0 1 5 17zM11 2.5v4h4"/></svg>
         <span><b>Case</b><span class="fn" id="casename">Choose STEP or STL files</span></span><em>Choose</em>
-        <input id="casefile" type="file" accept=".step,.stp,.stl" multiple>
+        <input id="casefile" type="file" multiple>
       </label>
+      <details id="boxed">
+        <summary>No case file? Use a box size</summary>
+        <p id="boxsay">Type the inside size of the box you plan to use, in mm. Your board is put in the middle of it.</p>
+        <div id="boxsize">
+          <label>Length <input id="boxl" type="number" min="1" max="2000" step="any" inputmode="decimal"></label>
+          <label>Width <input id="boxw" type="number" min="1" max="2000" step="any" inputmode="decimal"></label>
+          <label>Height <input id="boxh" type="number" min="1" max="2000" step="any" inputmode="decimal"></label>
+          <label>Under the board <input id="boxu" type="number" min="0" max="500" step="any" value="3" inputmode="decimal"></label>
+        </div>
+        <button id="boxgo" class="main" type="button">Check in this box</button>
+      </details>
+      <button id="share" type="button" hidden>Send this page to your computer</button>
       <p id="note"></p>
       <div id="problem" role="alert" hidden></div>
     </section>
 
     <section id="result" data-state="wait" aria-label="Result">
+      <p id="eg">Example result</p>
       <div class="say" aria-live="polite" aria-atomic="true">
         <div class="status"><i></i><h2 id="verdict">Loading the example</h2></div>
         <p id="sub"></p>
       </div>
       <div id="rows"></div>
-      <button id="copy" type="button" hidden>Copy report</button>
+      <div id="after"><button id="own" class="main" type="button">Check your own board</button><button id="copy" type="button" hidden>Copy report</button></div>
     </section>
 
     <section id="plugs" aria-labelledby="plugs-h" hidden>
@@ -116,8 +140,8 @@
     <section id="about" aria-label="About this checker">
       <details>
         <summary>Which files do I need?</summary>
-        <p>For the board, a STEP file with its parts on. In KiCad that is File &gt; Export &gt; STEP. EasyEDA Pro, Altium and Fusion can export one too. Gerbers are flat, so they can't be checked.</p>
-        <p>For the case, STEP or STL. You can add the base and lid as separate files if they were drawn in the same place.</p>
+        <p>For the board, a STEP file with its parts on. "How do I get a STEP file?" under Board says where to find it.</p>
+        <p>For the case, STEP or STL. You can add the base and lid as separate files if they were drawn in the same place. With no case file, you can type in the inside size of a plain box instead.</p>
         <p>It checks one board at a time. If your case holds several boards, check each one against the case in turn. Boards are not checked against each other.</p>
         <p>Plugs are found by the socket's name, so keep names such as USB_C_Receptacle in your board program. You can add a plug to any other part by hand.</p>
         <p>Check that every tall part shows in the picture. Parts with no 3D model are left out of the export, and nothing here can tell they are missing.</p>
